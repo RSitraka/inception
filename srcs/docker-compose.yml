@@ -1,0 +1,80 @@
+services:
+  mariadb:
+    build: ./requirements/mariadb
+    image: mariadb
+    container_name: mariadb
+    networks:
+      - inception
+    env_file:
+      - .env
+    environment:
+      MY_SQL_ROOT_PASSWORD: ${MY_SQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+    restart: on-failure
+    volumes:
+      - mariadb:/var/lib/mysql
+    expose:
+      - "3306"
+  wordpress:
+    build: ./requirements/wordpress
+    image: wordpress
+    container_name: wordpress
+    env_file:
+      - .env
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      WP_TITLE: ${WP_TITLE}
+      URL_WP: ${URL_WP}
+      WP_PATH: ${WP_PATH}
+      WP_ADM_USR: ${WP_ADM_USR}
+      WP_ADM_EMAIL: ${WP_ADM_EMAIL}
+      WP_ADM_PASS: ${WP_ADM_PASS}
+      WP_SECOND_USR: ${WP_SECOND_USR}
+      WP_SECOND_PASS: ${WP_SECOND_PASS}
+      WP_SECOND_EMAIL: ${WP_SECOND_EMAIL}
+    networks:
+      - inception
+    depends_on:
+      - mariadb
+    restart: on-failure
+    expose:
+      - "9000"
+    volumes:
+      - wordpress:/var/www/wordpress
+  nginx:
+    build: ./requirements/nginx
+    image: nginx
+    container_name: nginx
+    volumes:
+      - wordpress:/var/www/wordpress
+    networks:
+      - inception
+    depends_on:
+      - wordpress
+    env_file:
+      - .env
+    ports:
+      - "443:443"
+    restart: on-failure
+
+volumes:
+  wordpress:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/srakotoa/data/wordpress'
+  mariadb:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/srakotoa/data/mariadb'
+
+networks:
+  inception:
+    driver: bridge
